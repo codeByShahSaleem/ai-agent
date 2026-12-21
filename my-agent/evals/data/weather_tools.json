@@ -1,0 +1,17 @@
+[
+  {
+    "data": { "prompt": "What is the current weather in Islamabad?", "tools": ["get_weather"] },
+    "target": { "expected_tools": ["get_weather"], "category": "golden" },
+    "metadata": { "description": "Direct weather request for a city" }
+  },
+  {
+    "data": { "prompt": "Should I carry an umbrella in London right now?", "tools": ["get_weather"] },
+    "target": { "expected_tools": ["get_weather"], "category": "golden" },
+    "metadata": { "description": "Implicit weather request" }
+  },
+  {
+    "data": { "prompt": "What causes rain to form in the atmosphere?", "tools": ["get_weather"] },
+    "target": { "forbidden_tools": ["get_weather"], "category": "negative" },
+    "metadata": { "description": "General science question: no weather tool needed" }
+  }
+]

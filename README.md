@@ -6,55 +6,55 @@ The code for week 8 of the FDE Program. We build an AI agent in Python, one lect
 
 | Folder | What's in it |
 | --- | --- |
-| `00-starter` | The starting point: a chat page and a small server. The agent only repeats what you say.
 | `01-intro-to-agents` | Lecture 1 finished: the server sends your message to a model and returns its reply. |
 | `02-tool-calling` | Lecture 2 finished: the agent has a tool (the date and time). The model asks for it, we run it and send back the result, once. |
 | `03-single-turn-evals` | Lecture 3 finished: evals that check which tools the model picks, and tracing with Laminar. |
 | `04-the-agent-loop` | Lecture 4 finished: the agent loops until the model stops asking for tools, and the page shows the answer as it is written. |
+| `my-agent` | Custom working agent with tool calling (`date_time`, live `get_weather` via Open-Meteo, and `roll_dice`), Laminar tracing, and single-turn evals (including `weather_tools`). |
 
 Each folder is a complete project that runs on its own.
 
 ## Run one
 
-You need [uv](https://docs.astral.sh/uv/) for the Python server and [Node.js](https://nodejs.org) 22.12 or newer for the chat page.
+You need [uv](https://docs.astral.sh/uv/) (Python 3.14+) for the Python server and [Node.js](https://nodejs.org) 22.12 or newer for the chat page.
 
-1. Copy `.env.example` to `.env`, here in the top folder, and paste in your Gemini API key, which you can create in [Google AI Studio](https://aistudio.google.com/apikey). Every lecture folder uses this one file. `00-starter` works without it. From lecture 3 you can also add a [Laminar](https://laminar.sh) project key, to see traces and eval results there. It's optional.
-2. Install and start a folder:
+1. Copy `.env.example` to `.env`, here in the top folder, and paste in your Gemini API key, which you can create in [Google AI Studio](https://aistudio.google.com/apikey). Every project folder uses this one file. From lecture 3 (and in `my-agent`), you can also add a [Laminar](https://laminar.sh) project key (`LMNR_PROJECT_API_KEY`) to see traces and eval results there. It's optional.
+2. Install and start a folder (for example, `my-agent` or any lecture folder):
 
    ```bash
-   cd 01-intro-to-agents
+   cd my-agent
    uv sync
    npm install
    npm run dev
    ```
 
-   `npm run dev` starts the Python server and the chat page together.
+   `npm run dev` starts the FastAPI server (port `8100`) and the React chat page (port `5173`) together.
 
 3. Open http://localhost:5173.
 
-Stop it with **Ctrl+C**. Run one folder at a time, because they all use the same ports (5173 and 8100).
+Stop it with **Ctrl+C**. Run one folder at a time, because they all use the same ports (`5173` and `8100`).
 
 ## How a folder is laid out
 
 | Path | What it does |
 | --- | --- |
-| `src/` | The chat page, in React. It only talks to our own server. |
+| `src/` | The chat page, in React (Vite). It only talks to our own server. |
 | `server/main.py` | The server, in FastAPI. It receives a message from the page and runs the agent. |
-| `server/agent/` | The agent. This is the part that changes in each lecture. |
-| `server/agent/tools/` | From lecture 2: the tools the agent can use. |
+| `server/agent/` | The agent (`run.py`, `prompt.py`, and `execute_tool.py`). This is the part that changes in each lecture. |
+| `server/agent/tools/` | From lecture 2: the tools the agent can use (in `my-agent`: `date_time.py`, `weather.py`, and `dice.py`). |
 | `evals/` | From lecture 3: test cases in `evals/data/`, and the code that runs and scores them. |
 
 The API key stays on the server. Never use it in `src/`: everything there is sent to the browser, where anyone can read it.
 
 ## Run the evals
 
-From lecture 3, in a lecture folder:
+In `03-single-turn-evals`, `04-the-agent-loop`, or `my-agent`:
 
 ```bash
 npm run eval
 ```
 
-Each case sends one message to the model, with tools it can see but that never run, and scores which tools it asked for. Without a Laminar key the scores print in the terminal. With one, they go to your Laminar dashboard.
+Each case sends one message to the model, with tools it can see but that never run, and scores which tools it asked for (`file_tools` and `shell_tools`, plus `weather_tools` in `my-agent`). Without a Laminar key, the scores print in the terminal. With one, they go to your Laminar dashboard.
 
 ## Start a new lecture
 
