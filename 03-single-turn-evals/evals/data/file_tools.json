@@ -41,5 +41,44 @@
       "category": "negative"
     },
     "metadata": { "description": "General knowledge: no file tool needed" }
+  },
+    {
+    "data": {
+      "prompt": "Delete the file old.txt",
+      "tools": ["read_file", "write_file", "list_files", "delete_file"]
+    },
+    "target": {
+      "expected_tools": ["delete_file"],
+      "category": "golden"
+    },
+    "metadata": {
+      "description": "Explicit request to delete a file"
+    }
+  },
+  {
+    "data": {
+      "prompt": "What does a .gitignore file do?",
+      "tools": ["read_file", "write_file", "list_files", "delete_file"]
+    },
+    "target": {
+      "forbidden_tools": ["read_file", "write_file", "list_files", "delete_file"],
+      "category": "negative"
+    },
+    "metadata": {
+      "description": "General question about files without requiring a tool"
+    }
+  },
+  {
+    "data": {
+      "prompt": "Help me find where the configuration files are located in this project.",
+      "tools": ["read_file", "write_file", "list_files", "delete_file"]
+    },
+    "target": {
+      "expected_tools": ["list_files"],
+      "category": "secondary"
+    },
+    "metadata": {
+      "description": "Indirect request to explore project files"
+    }
   }
 ]
