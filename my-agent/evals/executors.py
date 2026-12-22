@@ -22,6 +22,24 @@ class WeatherArgs(BaseModel):
     city: str = Field(description="The city name to get the current weather for")
 
 
+class CurrencyArgs(BaseModel):
+    amount: float = Field(gt=0, description="Amount of money to convert")
+    from_currency: str = Field(description="3-letter source currency ISO code, e.g. 'USD'")
+    to_currency: str = Field(description="3-letter target currency ISO code, e.g. 'PKR'")
+
+
+class GoldArgs(BaseModel):
+    currency: str = Field(default="USD", description="3-letter ISO currency code, e.g. 'USD' or 'PKR'")
+    karat: int = Field(default=24, description="Gold purity in karats: 24, 22, 21, or 18")
+
+
+class FuelArgs(BaseModel):
+    fuel_type: str = Field(
+        default="all",
+        description="Fuel type to check: 'all', 'petrol', 'diesel', 'kerosene', or 'lpg'",
+    )
+
+
 # Mocked tools: the model sees their names, descriptions and arguments, but
 # nothing ever runs. We only check which ones it asks for.
 TOOL_DEFINITIONS: dict[str, tuple[str, type[BaseModel]]] = {
@@ -31,6 +49,9 @@ TOOL_DEFINITIONS: dict[str, tuple[str, type[BaseModel]]] = {
     "delete_file": ("Delete a file", PathArgs),
     "run_command": ("Run a shell command and return its output", RunCommandArgs),
     "get_weather": ("Get the current weather conditions and temperature for a given city", WeatherArgs),
+    "convert_currency": ("Convert an amount of money from one currency to another using live exchange rates", CurrencyArgs),
+    "get_gold_rate": ("Get the current live gold price (per gram, 10 grams, tola, and troy ounce) in a given currency and karat purity", GoldArgs),
+    "get_fuel_price": ("Get the latest official Pakistan fuel prices (petrol, diesel, kerosene, LPG) in PKR from OGRA", FuelArgs),
 }
 
 client = genai.Client(

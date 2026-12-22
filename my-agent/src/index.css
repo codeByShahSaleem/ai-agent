@@ -58,6 +58,17 @@ h1 {
   color: #9b1c1c;
 }
 
+.tool {
+  align-self: flex-start;
+  padding: 0;
+  color: #66635e;
+  font-size: 0.875rem;
+}
+
+.tool::before {
+  content: '⚙ ';
+}
+
 .hint {
   margin: 0;
   color: #66635e;

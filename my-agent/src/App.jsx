@@ -1,17 +1,30 @@
 import { useState } from 'react'
 
-// Sends one message to our own server, which talks to the model.
-async function askAgent(message) {
+// Sends one message to our own server, which runs the agent. The server streams
+// back one JSON event per line, and we pass each one to onEvent as it arrives.
+async function askAgent(message, onEvent) {
   const response = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message }),
   })
-  const body = await response.json().catch(() => ({}))
   if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
     throw new Error(body.error ?? 'The server did not answer. Is it running?')
   }
-  return body.reply
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = '' // the start of a line whose end hasn't arrived yet
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += value
+    const lines = buffer.split('\n')
+    buffer = lines.pop()
+    for (const line of lines) {
+      if (line) onEvent(JSON.parse(line))
+    }
+  }
 }
 
 export default function App() {
@@ -23,6 +36,21 @@ export default function App() {
     setMessages((current) => [...current, { role, text }])
   }
 
+  // A piece of the answer: add it to the agent's last message, or start a new one.
+  function addText(text) {
+    setMessages((current) => {
+      const last = current.at(-1)
+      if (last?.role !== 'agent') return [...current, { role: 'agent', text }]
+      return [...current.slice(0, -1), { ...last, text: last.text + text }]
+    })
+  }
+
+  function handleEvent(event) {
+    if (event.type === 'token') addText(event.text)
+    if (event.type === 'tool_start') addMessage('tool', `Using ${event.name}`)
+    if (event.type === 'error') addMessage('error', event.error)
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     const message = draft.trim()
@@ -32,13 +60,15 @@ export default function App() {
     setDraft('')
     setWaiting(true)
     try {
-      addMessage('agent', await askAgent(message))
+      await askAgent(message, handleEvent)
     } catch (error) {
       addMessage('error', error.message)
     } finally {
       setWaiting(false)
     }
   }
+
+  const writing = messages.at(-1)?.role === 'agent'
 
   return (
     <main>
@@ -51,7 +81,7 @@ export default function App() {
             {message.text}
           </p>
         ))}
-        {waiting && <p className="hint">Waiting for the model…</p>}
+        {waiting && !writing && <p className="hint">Waiting for the model…</p>}
       </div>
 
       <form onSubmit={handleSubmit}>

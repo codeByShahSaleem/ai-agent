@@ -1,9 +1,8 @@
-from dotenv import load_dotenv
-from google import genai
-
 from agent.execute_tool import execute_tool
 from agent.prompt import SYSTEM_PROMPT
 from agent.tools import TOOLS
+from dotenv import load_dotenv
+from google import genai
 
 MODEL = "gemini-3.5-flash-lite"
 
@@ -39,26 +38,38 @@ def ask_model(steps: list[dict]):
 def run_agent(user_message: str) -> str:
     # The conversation so far, as a list of steps. We send all of it each time,
     # because with store=False the model keeps nothing between calls.
-    steps = [{"type": "user_input", "content": [{"type": "text", "text": user_message}]}]
+    steps = [
+        {"type": "user_input", "content": [{"type": "text", "text": user_message}]}
+    ]
 
     # 1. Send the message and the tools. The model answers, or asks for tools.
     response = ask_model(steps)
+    print(response, response.output_text)
     calls = [step for step in response.steps if step.type == "function_call"]
     if not calls:
         return response.output_text or ""
 
     # 2. Keep what the model said, including its tool requests...
-    steps += [step.model_dump(mode="json", exclude_none=True) for step in response.steps]
+    steps += [
+        step.model_dump(mode="json", exclude_none=True) for step in response.steps
+    ]
 
     # 3. ...then run each tool and add its result. call_id says which request it answers.
     for call in calls:
         result = execute_tool(call.name, call.arguments)
         print(f"  tool {call.name}({call.arguments}) -> {result}", flush=True)
         steps.append(
-            {"type": "function_result", "call_id": call.id, "name": call.name, "result": result}
+            {
+                "type": "function_result",
+                "call_id": call.id,
+                "name": call.name,
+                "result": result,
+            }
         )
 
     # 4. Send everything back. Now the model can answer with the results.
     # If it asks for another tool instead, we stop: lecture 4 adds a loop for that.
     response = ask_model(steps)
-    return response.output_text or "I needed more than one round of tools to answer that."
+    return (
+        response.output_text or "I needed more than one round of tools to answer that."
+    )

@@ -10,7 +10,7 @@ The code for week 8 of the FDE Program. We build an AI agent in Python, one lect
 | `02-tool-calling` | Lecture 2 finished: the agent has a tool (the date and time). The model asks for it, we run it and send back the result, once. |
 | `03-single-turn-evals` | Lecture 3 finished: evals that check which tools the model picks, and tracing with Laminar. |
 | `04-the-agent-loop` | Lecture 4 finished: the agent loops until the model stops asking for tools, and the page shows the answer as it is written. |
-| `my-agent` | Custom working agent with tool calling (`date_time`, live `get_weather` via Open-Meteo, and `roll_dice`), Laminar tracing, and single-turn evals (including `weather_tools`). |
+| `my-agent` | Custom working agent with the multi-round agent loop, live streaming chat, tool calling (`date_time`, live `get_weather` via Open-Meteo, `roll_dice`, live `convert_currency` via ExchangeRate-API, live `get_gold_rate` via Gold-API, and live `get_fuel_price` via oilprices.pk), Laminar tracing, and single-turn evals (`weather_tools`, `currency_tools`, `gold_tools`, and `fuel_tools`). |
 
 Each folder is a complete project that runs on its own.
 
@@ -40,8 +40,8 @@ Stop it with **Ctrl+C**. Run one folder at a time, because they all use the same
 | --- | --- |
 | `src/` | The chat page, in React (Vite). It only talks to our own server. |
 | `server/main.py` | The server, in FastAPI. It receives a message from the page and runs the agent. |
-| `server/agent/` | The agent (`run.py`, `prompt.py`, and `execute_tool.py`). This is the part that changes in each lecture. |
-| `server/agent/tools/` | From lecture 2: the tools the agent can use (in `my-agent`: `date_time.py`, `weather.py`, and `dice.py`). |
+| `server/agent/` | The agent (`run.py`, `prompt.py`, `execute_tool.py`, and `callbacks.py`). This is the part that changes in each lecture. |
+| `server/agent/tools/` | From lecture 2: the tools the agent can use (in `my-agent`: `date_time.py`, `weather.py`, `dice.py`, `currency.py`, `gold.py`, and `fuel.py`). |
 | `evals/` | From lecture 3: test cases in `evals/data/`, and the code that runs and scores them. |
 
 The API key stays on the server. Never use it in `src/`: everything there is sent to the browser, where anyone can read it.
@@ -54,7 +54,7 @@ In `03-single-turn-evals`, `04-the-agent-loop`, or `my-agent`:
 npm run eval
 ```
 
-Each case sends one message to the model, with tools it can see but that never run, and scores which tools it asked for (`file_tools` and `shell_tools`, plus `weather_tools` in `my-agent`). Without a Laminar key, the scores print in the terminal. With one, they go to your Laminar dashboard.
+Each case sends one message to the model, with tools it can see but that never run, and scores which tools it asked for (`file_tools` and `shell_tools`, plus `weather_tools`, `currency_tools`, `gold_tools`, and `fuel_tools` in `my-agent`). Without a Laminar key, the scores print in the terminal. With one, they go to your Laminar dashboard.
 
 ## Start a new lecture
 

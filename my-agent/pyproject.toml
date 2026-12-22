@@ -1,7 +1,7 @@
 [project]
 name = "my-agent"
 version = "1.0.0"
-description = "Custom AI agent with tool calling, Laminar tracing, and single-turn evals"
+description = "Custom AI agent with multi-round agent loop, streaming, tool calling, Laminar tracing, and evals"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.168.1",

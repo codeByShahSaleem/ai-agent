@@ -1,0 +1,17 @@
+[
+  {
+    "data": { "prompt": "What is the live 24K gold price in PKR per tola?", "tools": ["get_gold_rate"] },
+    "target": { "expected_tools": ["get_gold_rate"], "category": "golden" },
+    "metadata": { "description": "Direct live gold rate request" }
+  },
+  {
+    "data": { "prompt": "How much does 22 karat gold cost per gram in USD today?", "tools": ["get_gold_rate"] },
+    "target": { "expected_tools": ["get_gold_rate"], "category": "secondary" },
+    "metadata": { "description": "Natural language gold price request with purity" }
+  },
+  {
+    "data": { "prompt": "What is the chemical symbol for gold on the periodic table?", "tools": ["get_gold_rate"] },
+    "target": { "forbidden_tools": ["get_gold_rate"], "category": "negative" },
+    "metadata": { "description": "General chemistry question: no gold price tool needed" }
+  }
+]

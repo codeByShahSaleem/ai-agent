@@ -11,7 +11,7 @@
     "dev:server": "uv run fastapi dev server/main.py --port 8100 --reload-dir server",
     "dev:web": "vite",
     "build": "vite build",
-    "eval": "uv run python -m evals.file_tools_eval && uv run python -m evals.shell_tools_eval && uv run python -m evals.weather_tools_eval"
+    "eval": "uv run python -m evals.file_tools_eval && uv run python -m evals.shell_tools_eval && uv run python -m evals.weather_tools_eval && uv run python -m evals.currency_tools_eval && uv run python -m evals.gold_tools_eval && uv run python -m evals.fuel_tools_eval"
   },
   "dependencies": {
     "react": "^19.3.1",
