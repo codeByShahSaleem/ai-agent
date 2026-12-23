@@ -1,14 +1,13 @@
 import json
 import os
 
-from dotenv import load_dotenv
-from google import genai
-from lmnr import Laminar, observe
-
 from agent.callbacks import AgentCallbacks
 from agent.execute_tool import execute_tool
 from agent.prompt import SYSTEM_PROMPT
 from agent.tools import TOOLS
+from dotenv import load_dotenv
+from google import genai
+from lmnr import Laminar, observe
 
 MODEL = "gemini-3.5-flash-lite"
 
@@ -38,7 +37,9 @@ client = genai.Client(
 # back together, to send them with the next request.
 # Returns the new steps and the status: "requires_action" means it wants tools.
 @observe(span_type="LLM")
-def stream_model(steps: list[dict], callbacks: AgentCallbacks) -> tuple[list[dict], str]:
+def stream_model(
+    steps: list[dict], callbacks: AgentCallbacks
+) -> tuple[list[dict], str]:
     new_steps: dict[int, dict] = {}  # by their position in the answer
     arguments: dict[int, str] = {}  # a tool call's arguments arrive as JSON text
     status = "failed"
@@ -55,12 +56,22 @@ def stream_model(steps: list[dict], callbacks: AgentCallbacks) -> tuple[list[dic
     for event in stream:
         match event.event_type:
             case "step.start":  # a new step: text, a tool call or a thought
-                new_steps[event.index] = event.step.model_dump(mode="json", exclude_none=True)
+                new_steps[event.index] = event.step.model_dump(
+                    mode="json", exclude_none=True
+                )
             case "step.delta":  # the next piece of a step
-                add_delta(new_steps[event.index], event.delta, event.index, arguments, callbacks)
+                add_delta(
+                    new_steps[event.index],
+                    event.delta,
+                    event.index,
+                    arguments,
+                    callbacks,
+                )
             case "step.stop":  # a step is complete
                 if event.index in arguments:
-                    new_steps[event.index]["arguments"] = json.loads(arguments[event.index])
+                    new_steps[event.index]["arguments"] = json.loads(
+                        arguments[event.index]
+                    )
             case "interaction.completed":
                 status = event.interaction.status
                 usage = event.interaction.usage
@@ -76,7 +87,9 @@ def stream_model(steps: list[dict], callbacks: AgentCallbacks) -> tuple[list[dic
     return [new_steps[index] for index in sorted(new_steps)], status
 
 
-def add_delta(step: dict, delta, index: int, arguments: dict, callbacks: AgentCallbacks) -> None:
+def add_delta(
+    step: dict, delta, index: int, arguments: dict, callbacks: AgentCallbacks
+) -> None:
     match delta.type:
         case "text":
             callbacks.on_token(delta.text)
@@ -99,7 +112,9 @@ def run_agent(user_message: str, callbacks: AgentCallbacks | None = None) -> str
     callbacks = callbacks or AgentCallbacks()
     # The conversation so far, as a list of steps. We send all of it each time,
     # because with store=False the model keeps nothing between calls.
-    steps = [{"type": "user_input", "content": [{"type": "text", "text": user_message}]}]
+    steps = [
+        {"type": "user_input", "content": [{"type": "text", "text": user_message}]}
+    ]
     answer = ""
 
     for _ in range(MAX_ROUNDS):
@@ -135,7 +150,9 @@ def run_agent(user_message: str, callbacks: AgentCallbacks | None = None) -> str
                 }
             )
     else:
-        stopped = f"\n\n(I stopped after {MAX_ROUNDS} rounds of tools without finishing.)"
+        stopped = (
+            f"\n\n(I stopped after {MAX_ROUNDS} rounds of tools without finishing.)"
+        )
         callbacks.on_token(stopped)
         answer += stopped
 

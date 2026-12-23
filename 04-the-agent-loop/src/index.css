@@ -65,6 +65,13 @@ h1 {
   font-size: 0.875rem;
 }
 
+.completion {
+  align-self: flex-start;
+  padding: 0;
+  color: #66635e;
+  font-size: 0.875rem;
+}
+
 .tool::before {
   content: '⚙ ';
 }

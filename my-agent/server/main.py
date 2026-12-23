@@ -2,6 +2,7 @@ import json
 import queue
 import threading
 import traceback
+from typing import Literal
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -13,8 +14,14 @@ from agent.run import run_agent
 app = FastAPI()
 
 
+class HistoryMessage(BaseModel):
+    role: Literal["user", "agent"]
+    text: str
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1)
+    history: list[HistoryMessage] = []  # the conversation so far, oldest first
 
 
 # The page sends a message. We run the agent and stream back what it does, one
@@ -22,6 +29,7 @@ class ChatRequest(BaseModel):
 #   {"type": "token", "text": "..."}                    a piece of the answer
 #   {"type": "tool_start", "name": "...", "args": {}}   a tool starts
 #   {"type": "tool_end", "name": "...", "result": "..."} a tool is done
+#   {"type": "complete", "answer": "..."}               the agent finished
 #   {"type": "error", "error": "..."}                   something went wrong
 @app.post("/api/chat")
 def chat(request: ChatRequest) -> StreamingResponse:
@@ -35,12 +43,14 @@ def chat(request: ChatRequest) -> StreamingResponse:
         on_tool_call_end=lambda name, result: events.put(
             {"type": "tool_end", "name": name, "result": result}
         ),
+        on_complete=lambda answer: events.put({"type": "complete", "answer": answer}),
     )
 
     # The agent runs in its own thread, so we can send events while it works.
     def work() -> None:
         try:
-            run_agent(request.message, callbacks)
+            history = [message.model_dump() for message in request.history]
+            run_agent(request.message, history, callbacks)
         except Exception:
             traceback.print_exc()  # the details go to the terminal
             message = "Something went wrong. Look in the server terminal."

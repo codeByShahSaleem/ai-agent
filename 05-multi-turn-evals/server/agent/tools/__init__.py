@@ -1,0 +1,19 @@
+from agent.tools.currency import currency_tool
+from agent.tools.date_time import date_time_tool
+from agent.tools.dice import dice_tool
+from agent.tools.fuel import fuel_tool
+from agent.tools.gold import gold_tool
+from agent.tools.tool import Tool
+from agent.tools.weather import weather_tool
+
+TOOLS: dict[str, Tool] = {
+    tool.name: tool
+    for tool in [
+        date_time_tool,
+        weather_tool,
+        dice_tool,
+        currency_tool,
+        gold_tool,
+        fuel_tool,
+    ]
+}

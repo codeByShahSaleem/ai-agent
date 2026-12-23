@@ -48,6 +48,7 @@ export default function App() {
   function handleEvent(event) {
     if (event.type === 'token') addText(event.text)
     if (event.type === 'tool_start') addMessage('tool', `Using ${event.name}`)
+    if (event.type === 'complete') addMessage('completion', 'Response complete')
     if (event.type === 'error') addMessage('error', event.error)
   }
 

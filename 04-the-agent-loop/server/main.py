@@ -22,6 +22,7 @@ class ChatRequest(BaseModel):
 #   {"type": "token", "text": "..."}                    a piece of the answer
 #   {"type": "tool_start", "name": "...", "args": {}}   a tool starts
 #   {"type": "tool_end", "name": "...", "result": "..."} a tool is done
+#   {"type": "complete", "text": "..."}                 the agent is done
 #   {"type": "error", "error": "..."}                   something went wrong
 @app.post("/api/chat")
 def chat(request: ChatRequest) -> StreamingResponse:
@@ -35,6 +36,7 @@ def chat(request: ChatRequest) -> StreamingResponse:
         on_tool_call_end=lambda name, result: events.put(
             {"type": "tool_end", "name": name, "result": result}
         ),
+        on_complete=lambda answer: events.put({"type": "complete", "text": answer}),
     )
 
     # The agent runs in its own thread, so we can send events while it works.
