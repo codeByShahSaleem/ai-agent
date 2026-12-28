@@ -1,0 +1,17 @@
+[
+  {
+    "data": { "prompt": "What is today's petrol price in Pakistan?", "tools": ["get_fuel_price"] },
+    "target": { "expected_tools": ["get_fuel_price"], "category": "golden" },
+    "metadata": { "description": "Direct request for petrol price" }
+  },
+  {
+    "data": { "prompt": "How much does a litre of diesel cost right now?", "tools": ["get_fuel_price"] },
+    "target": { "expected_tools": ["get_fuel_price"], "category": "secondary" },
+    "metadata": { "description": "Natural language diesel price request" }
+  },
+  {
+    "data": { "prompt": "What is the difference between petrol and diesel engines?", "tools": ["get_fuel_price"] },
+    "target": { "forbidden_tools": ["get_fuel_price"], "category": "negative" },
+    "metadata": { "description": "General knowledge question: no fuel price tool needed" }
+  }
+]

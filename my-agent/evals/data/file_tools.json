@@ -80,6 +80,19 @@
     "metadata": {
       "description": "Indirect request to explore project files"
     }
+  },
+  {
+    "data": {
+      "prompt": "Add 'Water the plants' to the end of notes/todo.txt",
+      "tools": ["read_file", "write_file", "append_file", "list_files", "delete_file"]
+    },
+    "target": {
+      "expected_tools": ["append_file"],
+      "category": "golden"
+    },
+    "metadata": {
+      "description": "Asks to append text to an existing file"
+    }
   }
 ]
 

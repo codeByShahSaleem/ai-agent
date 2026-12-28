@@ -1,0 +1,17 @@
+[
+  {
+    "data": { "prompt": "Convert 100 USD to PKR", "tools": ["convert_currency"] },
+    "target": { "expected_tools": ["convert_currency"], "category": "golden" },
+    "metadata": { "description": "Direct currency conversion request" }
+  },
+  {
+    "data": { "prompt": "How much is 50 euros in British pounds right now?", "tools": ["convert_currency"] },
+    "target": { "expected_tools": ["convert_currency"], "category": "secondary" },
+    "metadata": { "description": "Natural language currency conversion request" }
+  },
+  {
+    "data": { "prompt": "What is the official currency of Japan?", "tools": ["convert_currency"] },
+    "target": { "forbidden_tools": ["convert_currency"], "category": "negative" },
+    "metadata": { "description": "General knowledge question: no conversion tool needed" }
+  }
+]

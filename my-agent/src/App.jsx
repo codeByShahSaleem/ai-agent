@@ -28,6 +28,97 @@ async function askAgent(message, history, onEvent) {
   }
 }
 
+// Sends the person's Allow or Deny choice back to the waiting agent thread.
+async function sendApproval(id, approved) {
+  const response = await fetch(`/api/approvals/${encodeURIComponent(id)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ approved }),
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    const error = new Error(
+      body.detail ?? body.error ?? 'Could not send your decision to the server.',
+    )
+    error.status = response.status
+    throw error
+  }
+}
+
+// Shows the exact tool name and every argument in full, so the person can
+// decide with real facts instead of a vague summary.
+function ApprovalCard({ approval, onDecide }) {
+  const [sending, setSending] = useState(false)
+  const entries = Object.entries(approval.args ?? {})
+
+  async function decide(approved) {
+    if (sending || approval.decision !== null) return
+    setSending(true)
+    await onDecide(approval.id, approved)
+    setSending(false)
+  }
+
+  return (
+    <section
+      className={`approval-card ${approval.decision ?? 'pending'}`}
+      aria-label={`Approval request for ${approval.name}`}
+    >
+      <div className="approval-header">
+        <span className="approval-title">Allow {approval.name}?</span>
+        {approval.decision && (
+          <span className={`approval-badge ${approval.decision}`}>
+            {approval.decision === 'allowed' ? 'Allowed' : 'Denied'}
+          </span>
+        )}
+      </div>
+
+      {entries.length > 0 && (
+        <dl className="approval-args">
+          {entries.map(([key, value]) => (
+            <div key={key} className="approval-arg">
+              <dt>{key}</dt>
+              <dd>
+                <pre>
+                  {typeof value === 'string'
+                    ? value
+                    : JSON.stringify(value, null, 2)}
+                </pre>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {approval.error && (
+        <p className="approval-error" role="alert">
+          {approval.error}
+        </p>
+      )}
+
+      {approval.decision === null && (
+        <div className="approval-actions">
+          <button
+            type="button"
+            className="allow-btn"
+            disabled={sending}
+            onClick={() => decide(true)}
+          >
+            Allow
+          </button>
+          <button
+            type="button"
+            className="deny-btn"
+            disabled={sending}
+            onClick={() => decide(false)}
+          >
+            Deny
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function App() {
   const [messages, setMessages] = useState([]) // what the page shows
   const [draft, setDraft] = useState('') // what is typed in the box
@@ -46,11 +137,66 @@ export default function App() {
     })
   }
 
+  function updateApproval(id, patch) {
+    setMessages((current) =>
+      current.map((item) =>
+        item.role === 'approval' && item.id === id ? { ...item, ...patch } : item,
+      ),
+    )
+  }
+
+  function expirePendingApprovals(reason) {
+    setMessages((current) =>
+      current.map((item) =>
+        item.role === 'approval' && item.decision === null
+          ? { ...item, decision: 'denied', error: reason }
+          : item,
+      ),
+    )
+  }
+
+  async function handleApprovalDecision(id, approved) {
+    try {
+      await sendApproval(id, approved)
+      updateApproval(id, {
+        decision: approved ? 'allowed' : 'denied',
+        error: null,
+      })
+    } catch (error) {
+      updateApproval(id, {
+        ...(error.status === 404 ? { decision: 'denied' } : {}),
+        error: error.message,
+      })
+    }
+  }
+
   function handleEvent(event) {
     if (event.type === 'token') addText(event.text)
     if (event.type === 'tool_start') addMessage('tool', `Using ${event.name}`)
-    if (event.type === 'complete') addMessage('complete', 'Completed')
-    if (event.type === 'error') addMessage('error', event.error)
+    if (event.type === 'tool_end') {
+      expirePendingApprovals('No answer in time, so this action was denied.')
+    }
+    if (event.type === 'approval') {
+      setMessages((current) => [
+        ...current,
+        {
+          role: 'approval',
+          id: event.id,
+          name: event.name,
+          args: event.args,
+          decision: null,
+          error: null,
+        },
+      ])
+    }
+    if (event.type === 'complete') {
+      expirePendingApprovals('No answer in time, so this action was denied.')
+      addMessage('complete', 'Completed')
+    }
+    if (event.type === 'error') {
+      expirePendingApprovals('The request ended before this was answered.')
+      addMessage('error', event.error)
+    }
   }
 
   async function handleSubmit(event) {
@@ -74,6 +220,9 @@ export default function App() {
   }
 
   const writing = messages.at(-1)?.role === 'agent'
+  const pendingApproval = messages.some(
+    (item) => item.role === 'approval' && item.decision === null,
+  )
 
   return (
     <main>
@@ -81,12 +230,22 @@ export default function App() {
 
       <div className="messages" aria-live="polite">
         {messages.length === 0 && <p className="hint">Send a message to start.</p>}
-        {messages.map((message, index) => (
-          <p key={index} className={`message ${message.role}`}>
-            {message.text}
-          </p>
-        ))}
-        {waiting && !writing && <p className="hint">Waiting for the model…</p>}
+        {messages.map((message, index) =>
+          message.role === 'approval' ? (
+            <ApprovalCard
+              key={message.id ?? index}
+              approval={message}
+              onDecide={handleApprovalDecision}
+            />
+          ) : (
+            <p key={index} className={`message ${message.role}`}>
+              {message.text}
+            </p>
+          ),
+        )}
+        {waiting && !writing && !pendingApproval && (
+          <p className="hint">Waiting for the model…</p>
+        )}
       </div>
 
       <form onSubmit={handleSubmit}>
